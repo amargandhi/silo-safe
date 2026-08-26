@@ -111,8 +111,8 @@ identifiers for MiniMax, GLM, and Qwen must be confirmed before a model-mode
 rehearsal. No provider key or endpoint is committed.
 
 The `/ingest` AgentApp handoff passed unit and contract tests with a real-shaped
-V2 report. Publishing that revised AgentApp and exercising a live Flower chat
-series remain separate event-account actions.
+V2 report and later completed a direct SuperGrid run. Publishing the app to
+Flower Hub and exercising a same-series Flower chat remain separate actions.
 
 The exact completed conflict log from run `3117519666878572341` was also piped
 through `prepare_v2_ingest.py` and then through the AgentApp's production
@@ -122,9 +122,7 @@ through `prepare_v2_ingest.py` and then through the AgentApp's production
 HOLD sha256:58bbf5b92f3098e9af353d9ace472490a6880c743ef71bb60754c26244c83373
 ```
 
-This proves the local Flower-to-AgentApp serialization and validation seam. It
-does not claim that the revised AgentApp has already been published to the
-event's live Flower chat.
+This proves the local Flower-to-AgentApp serialization and validation seam.
 
 ## Jetson-to-V2 handoff evidence
 
@@ -145,3 +143,24 @@ low-confidence receipt fails `INCOMPLETE`.
 This is adapter and replay evidence. A physical Jetson camera/OCR run was not
 observed during this V2 check and must not be claimed until a fresh device event
 is produced.
+
+### Direct SuperGrid replay pass
+
+The exact release AgentApp then ran this prepared V2-plus-Jetson replay on
+SuperGrid in federation `@amargandhi/workspace`:
+
+- SuperGrid run: `5393333618960033886`;
+- Agent FAB: `amargandhi.silo-safe.0.1.0.0ad6d41e`;
+- V2 source report: release run `8579422085319613284`;
+- source report hash:
+  `sha256:db5e850005434d3335a9f928cf986e2890d46dafaa2509d1dd92fca74055516b`;
+- edge receipt: `PROPOSED_FOR_REVIEW`;
+- proposal link: `NOT_APPLIED`;
+- matching silos: Hospital A and Hospital C;
+- case verdict: `HOLD`, unchanged.
+
+The SuperGrid log emitted the sanitized edge receipt, the three-silo proposal
+link, and `SILOSAFE_V2_INGESTED_REPORT` with the same report hash. This verifies
+the direct cloud AgentApp handoff. It remains a sample-event replay, not a
+physical Jetson observation, and it is not evidence of a published same-series
+Flower chat.
