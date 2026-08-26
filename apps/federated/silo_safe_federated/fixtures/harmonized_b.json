@@ -1,0 +1,13 @@
+{
+  "case_id": "protocol-harmonized-001",
+  "silo_id": "hospital-b",
+  "canary": "RAW_CANARY_HOSPITAL_B_HARMONIZED_5P1C",
+  "records": [
+    {"record_id": "b-mon", "referent": "monitoring_interval", "quote": "Record vital signs every four hours.", "value": 240, "value_type": "duration", "unit": "minutes"},
+    {"record_id": "b-ant", "referent": "anticoagulant_policy", "quote": "Patients on a stable anticoagulant dose may participate.", "value": true, "value_type": "boolean", "unit": "boolean"},
+    {"record_id": "b-esc", "referent": "escalation_authority", "quote": "The on-call consultant receives protocol deviation escalations.", "value": "on-call consultant", "value_type": "text", "unit": "text"},
+    {"record_id": "b-ratio", "referent": "nurse_ratio", "quote": "Staff one registered nurse per six protocol patients.", "value": "1:6", "value_type": "ratio", "unit": "ratio"},
+    {"record_id": "b-store", "referent": "specimen_storage", "quote": "Protocol specimens remain refrigerated in storage.", "value": "refrigerated", "value_type": "text", "unit": "text"},
+    {"record_id": "b-consent", "referent": "consent_window", "quote": "Consent must be documented within twenty-four hours of enrolment.", "value": 1440, "value_type": "duration", "unit": "minutes"}
+  ]
+}

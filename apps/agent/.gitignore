@@ -1,0 +1,9 @@
+.venv/
+.flwr/
+__pycache__/
+.pytest_cache/
+*.fab
+*.pyc
+.env
+.env.*
+!.env.example

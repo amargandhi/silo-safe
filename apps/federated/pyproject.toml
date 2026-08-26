@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "silo-safe-federated"
+version = "0.1.0"
+description = "A two-virtual-SuperNode Flower proof for the SiloSafe minimized report contract"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["flwr>=1.35.0,<2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+simulation = ["flwr[simulation]>=1.35.0,<2.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["silo_safe_federated"]
+
+[tool.flwr.app]
+publisher = "amargandhi"
+display-name = "SiloSafe Federated Proof"
+fab-format-version = 1
+flwr-version-target = "1.35.0"
+fab-include = ["silo_safe_federated/**/*.py", "silo_safe_federated/fixtures/*.json", "LICENSE", "README.md"]
+
+[tool.flwr.app.config]
+scenario = "conflict"
+
+[tool.flwr.app.components]
+serverapp = "silo_safe_federated.server_app:app"
+clientapp = "silo_safe_federated.client_app:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

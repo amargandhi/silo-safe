@@ -1,0 +1,13 @@
+{
+  "case_id": "protocol-harmonized-001",
+  "silo_id": "hospital-a",
+  "canary": "RAW_CANARY_HOSPITAL_A_HARMONIZED_8H3R",
+  "records": [
+    {"record_id": "a-mon", "referent": "monitoring_interval", "quote": "Record vital signs every 4 hours.", "value": 240, "value_type": "duration", "unit": "minutes"},
+    {"record_id": "a-ant", "referent": "anticoagulant_policy", "quote": "Stable-dose anticoagulant therapy is permitted.", "value": true, "value_type": "boolean", "unit": "boolean"},
+    {"record_id": "a-esc", "referent": "escalation_authority", "quote": "Escalate protocol deviations to the on-call consultant.", "value": "on-call consultant", "value_type": "text", "unit": "text"},
+    {"record_id": "a-ratio", "referent": "nurse_ratio", "quote": "Maintain one registered nurse for every six patients.", "value": "1:6", "value_type": "ratio", "unit": "ratio"},
+    {"record_id": "a-store", "referent": "specimen_storage", "quote": "Store protocol specimens refrigerated.", "value": "refrigerated", "value_type": "text", "unit": "text"},
+    {"record_id": "a-consent", "referent": "consent_window", "quote": "Document consent within 24 hours of enrolment.", "value": 1440, "value_type": "duration", "unit": "minutes"}
+  ]
+}

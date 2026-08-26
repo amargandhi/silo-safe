@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "silo-safe"
+version = "0.1.0"
+description = "A Flower AgentApp that compares minimized claims from separated protocol datasets"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["flwr>=1.35.0,<2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["silo_safe_agent"]
+
+[tool.flwr.app]
+publisher = "amargandhi"
+display-name = "SiloSafe"
+fab-format-version = 1
+flwr-version-target = "1.35.0"
+fab-include = ["silo_safe_agent/**/*.py", "silo_safe_agent/fixtures/*.json", "LICENSE", "README.md"]
+
+[tool.flwr.app.config.agent]
+input = "/run conflict"
+model = "openai/gpt-5.6-sol"
+extraction-mode = "model"
+
+[tool.flwr.app.components]
+agentapp = "silo_safe_agent.agent_app:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

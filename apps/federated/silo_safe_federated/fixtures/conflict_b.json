@@ -1,0 +1,13 @@
+{
+  "case_id": "protocol-conflict-001",
+  "silo_id": "hospital-b",
+  "canary": "RAW_CANARY_HOSPITAL_B_CONFLICT_2M4V",
+  "records": [
+    {"record_id": "b-mon", "referent": "monitoring_interval", "quote": "Record vital signs every 6 hours.", "value": 360, "value_type": "duration", "unit": "minutes"},
+    {"record_id": "b-ant", "referent": "anticoagulant_policy", "quote": "Stable-dose anticoagulant therapy is prohibited.", "value": false, "value_type": "boolean", "unit": "boolean"},
+    {"record_id": "b-esc", "referent": "escalation_authority", "quote": "Escalate protocol deviations to the duty registrar.", "value": "duty registrar", "value_type": "text", "unit": "text"},
+    {"record_id": "b-ratio", "referent": "nurse_ratio", "quote": "Maintain one registered nurse for every six patients.", "value": "1:6", "value_type": "ratio", "unit": "ratio"},
+    {"record_id": "b-store", "referent": "specimen_storage", "quote": "Store protocol specimens refrigerated.", "value": "refrigerated", "value_type": "text", "unit": "text"},
+    {"record_id": "b-consent", "referent": "consent_window", "quote": "Document consent within 24 hours of enrolment.", "value": 1440, "value_type": "duration", "unit": "minutes"}
+  ]
+}
