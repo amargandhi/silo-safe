@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_dir="$(cd "$script_dir/../.." && pwd)"
+app_dir="$repo_dir/apps/federated"
+control_network="silo-safe-control"
+node_a_network="silo-safe-node-a"
+node_b_network="silo-safe-node-b"
+image="silo-safe-superexec:1.35.0"
+mode="${SILOSAFE_EXTRACTION_MODE:-deterministic}"
+
+if [[ "$mode" != "deterministic" && "$mode" != "model" ]]; then
+  echo "SILOSAFE_EXTRACTION_MODE must be deterministic or model" >&2
+  exit 2
+fi
+
+if [[ "$mode" == "model" ]]; then
+  required=(
+    FLWR_MODEL_API_ENDPOINT_A SILOSAFE_MODEL_KEY_FILE_A SILOSAFE_MODEL_A
+    FLWR_MODEL_API_ENDPOINT_B SILOSAFE_MODEL_KEY_FILE_B SILOSAFE_MODEL_B
+  )
+  for name in "${required[@]}"; do
+    if [[ -z "${!name:-}" ]]; then
+      echo "$name is required for model mode" >&2
+      exit 2
+    fi
+  done
+  for key_file in "$SILOSAFE_MODEL_KEY_FILE_A" "$SILOSAFE_MODEL_KEY_FILE_B"; do
+    if [[ ! -f "$key_file" || ! -r "$key_file" ]]; then
+      echo "model key file is not a readable regular file" >&2
+      exit 2
+    fi
+  done
+fi
+
+containers=(
+  silo-safe-superlink
+  silo-safe-supernode-a
+  silo-safe-supernode-b
+  silo-safe-superexec-server
+  silo-safe-superexec-client-a
+  silo-safe-superexec-client-b
+)
+
+for container in "${containers[@]}"; do
+  docker rm --force "$container" >/dev/null 2>&1 || true
+done
+docker network rm silo-safe-net >/dev/null 2>&1 || true
+
+for network in "$control_network" "$node_a_network" "$node_b_network"; do
+  if ! docker network inspect "$network" >/dev/null 2>&1; then
+    docker network create --driver bridge "$network" >/dev/null
+  fi
+done
+docker volume create silo-safe-state >/dev/null
+docker run --rm \
+  --user root \
+  --volume silo-safe-state:/state \
+  --entrypoint chown \
+  flwr/superlink:1.35.0 \
+  -R 49999:49999 /state
+
+docker build \
+  --build-arg FLWR_VERSION=1.35.0 \
+  --file "$script_dir/superexec.Dockerfile" \
+  --tag "$image" \
+  "$app_dir"
+
+docker run --rm --detach \
+  --network "$control_network" \
+  --name silo-safe-superlink \
+  --publish 127.0.0.1:9093:9093 \
+  --volume silo-safe-state:/state \
+  flwr/superlink:1.35.0 \
+  --insecure \
+  --isolation process \
+  --database /state/silo-safe.db \
+  --host 0.0.0.0 \
+  --port 8000 >/dev/null
+
+docker network connect "$node_a_network" silo-safe-superlink
+docker network connect "$node_b_network" silo-safe-superlink
+
+docker run --rm --detach \
+  --network "$node_a_network" \
+  --name silo-safe-supernode-a \
+  flwr/supernode:1.35.0 \
+  --insecure \
+  --superlink silo-safe-superlink:9092 \
+  --node-config 'partition-id=0 num-partitions=2 silo-id="hospital-a"' \
+  --host 0.0.0.0 \
+  --port 9094 \
+  --isolation process >/dev/null
+
+docker run --rm --detach \
+  --network "$node_b_network" \
+  --name silo-safe-supernode-b \
+  flwr/supernode:1.35.0 \
+  --insecure \
+  --superlink silo-safe-superlink:9092 \
+  --node-config 'partition-id=1 num-partitions=2 silo-id="hospital-b"' \
+  --host 0.0.0.0 \
+  --port 9094 \
+  --isolation process >/dev/null
+
+docker run --rm --detach \
+  --network "$control_network" \
+  --name silo-safe-superexec-server \
+  "$image" \
+  --insecure \
+  --plugin-type serverapp \
+  --appio-api-address silo-safe-superlink:8000 >/dev/null
+
+client_a_env=(
+  --env SILOSAFE_DATA_DIR=/data
+  --env SILOSAFE_MODEL_TIMEOUT="${SILOSAFE_MODEL_TIMEOUT:-20}"
+)
+client_b_env=(
+  --env SILOSAFE_DATA_DIR=/data
+  --env SILOSAFE_MODEL_TIMEOUT="${SILOSAFE_MODEL_TIMEOUT:-20}"
+)
+if [[ "$mode" == "model" ]]; then
+  client_a_env+=(
+    --env FLWR_MODEL_API_ENDPOINT="$FLWR_MODEL_API_ENDPOINT_A"
+    --env FLWR_MODEL_API_KEY_FILE=/run/secrets/model-api-key
+    --env SILOSAFE_MODEL="$SILOSAFE_MODEL_A"
+    --env SILOSAFE_MODEL_LABEL="${SILOSAFE_MODEL_LABEL_A:-$SILOSAFE_MODEL_A}"
+    --volume "$SILOSAFE_MODEL_KEY_FILE_A:/run/secrets/model-api-key:ro"
+  )
+  client_b_env+=(
+    --env FLWR_MODEL_API_ENDPOINT="$FLWR_MODEL_API_ENDPOINT_B"
+    --env FLWR_MODEL_API_KEY_FILE=/run/secrets/model-api-key
+    --env SILOSAFE_MODEL="$SILOSAFE_MODEL_B"
+    --env SILOSAFE_MODEL_LABEL="${SILOSAFE_MODEL_LABEL_B:-$SILOSAFE_MODEL_B}"
+    --volume "$SILOSAFE_MODEL_KEY_FILE_B:/run/secrets/model-api-key:ro"
+  )
+fi
+
+docker run --rm --detach \
+  --network "$node_a_network" \
+  --name silo-safe-superexec-client-a \
+  --volume "$repo_dir/demo-data/hospital-a:/data:ro" \
+  "${client_a_env[@]}" \
+  "$image" \
+  --insecure \
+  --plugin-type clientapp \
+  --appio-api-address silo-safe-supernode-a:9094 >/dev/null
+
+docker run --rm --detach \
+  --network "$node_b_network" \
+  --name silo-safe-superexec-client-b \
+  --volume "$repo_dir/demo-data/hospital-b:/data:ro" \
+  "${client_b_env[@]}" \
+  "$image" \
+  --insecure \
+  --plugin-type clientapp \
+  --appio-api-address silo-safe-supernode-b:9094 >/dev/null
+
+for container in "${containers[@]}"; do
+  if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != "true" ]]; then
+    echo "$container did not remain running" >&2
+    exit 1
+  fi
+done
+
+ready=false
+for _attempt in {1..30}; do
+  activated_nodes="$(docker logs silo-safe-superlink 2>&1 | grep -o 'Activated node_id=[0-9]*' | sort -u | wc -l | tr -d ' ' || true)"
+  if [[ "$activated_nodes" -ge 2 ]]; then
+    ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != "true" ]]; then
+  echo "SuperLink did not register two SuperNodes within 30 seconds" >&2
+  exit 1
+fi
+
+echo "SiloSafe Flower deployment is running with extraction mode: $mode"

@@ -177,7 +177,13 @@ def deterministic_report(fixture: dict[str, Any]) -> SiloReport:
     return validate_worker_output(fixture, raw, extraction_mode="deterministic")
 
 
-def unavailable_report(case_id: str, silo_id: str, status: str) -> SiloReport:
+def unavailable_report(
+    case_id: str,
+    silo_id: str,
+    status: str,
+    *,
+    extraction_mode: str = "deterministic",
+) -> SiloReport:
     """Represent a missing/failed worker without inventing claims."""
     return SiloReport(
         schema_version=SCHEMA_VERSION,
@@ -187,6 +193,6 @@ def unavailable_report(case_id: str, silo_id: str, status: str) -> SiloReport:
         claims=(),
         coverage=(),
         source_record_count=0,
-        extraction_mode="deterministic",
+        extraction_mode=extraction_mode,
         errors=("worker result was unavailable",),
     )

@@ -28,6 +28,7 @@ fab-include = ["silo_safe_agent/**/*.py", "silo_safe_agent/fixtures/*.json", "LI
 input = "/run conflict"
 model = "openai/gpt-5.6-sol"
 extraction-mode = "model"
+edge-receipt = ""
 
 [tool.flwr.app.components]
 agentapp = "silo_safe_agent.agent_app:app"

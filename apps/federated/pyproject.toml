@@ -9,7 +9,7 @@ description = "A two-virtual-SuperNode Flower proof for the SiloSafe minimized r
 license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["flwr>=1.35.0,<2.0"]
+dependencies = ["flwr>=1.35.0,<2.0", "httpx>=0.27,<1.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
@@ -23,10 +23,12 @@ publisher = "amargandhi"
 display-name = "SiloSafe Federated Proof"
 fab-format-version = 1
 flwr-version-target = "1.35.0"
-fab-include = ["silo_safe_federated/**/*.py", "silo_safe_federated/fixtures/*.json", "LICENSE", "README.md"]
+fab-include = ["silo_safe_federated/**/*.py", "LICENSE", "README.md"]
 
 [tool.flwr.app.config]
 scenario = "conflict"
+extraction-mode = "deterministic"
+runtime-profile = "simulation"
 
 [tool.flwr.app.components]
 serverapp = "silo_safe_federated.server_app:app"

@@ -15,6 +15,15 @@ The final model cannot change the stored, code-emitted gate verdict; it is
 instructed to explain that verdict accurately. This is decision support using
 synthetic data, not clinical advice or protocol approval.
 
+## Hackathon track
+
+SiloSafe enters **Track 1: Flower Agent Harness**. The primary judged artifact
+is the `AgentApp` already exercised on SuperGrid. A containerized Flower
+Framework deployment adds technical depth: two real SuperNode processes, two
+ClientApp execution containers, separate networks, and separate read-only data
+mounts. It remains supporting evidence because Flower 1.35 does not combine an
+`AgentApp` and `ServerApp`/`ClientApp` in one bundle.
+
 ## The four-minute story
 
 1. Run the `conflict` case: three agreements and three critical conflicts
@@ -24,7 +33,9 @@ synthetic data, not clinical advice or protocol approval.
 3. Ask for raw sentences: the chat explains that it was not given them.
 4. Run `harmonized`: the same gate produces `READY_FOR_HUMAN_REVIEW`.
 5. Run `timeout`: one missing silo produces `INCOMPLETE`.
-6. Briefly show the supporting two-virtual-SuperNode Flower Framework run.
+6. Briefly show the supporting containerized two-SuperNode Flower Framework run.
+7. Optional bonus: scan a controlled synthetic amendment on the Jetson and
+   show that it is recorded as an untrusted proposal without changing `HOLD`.
 
 ## Architecture
 
@@ -51,8 +62,16 @@ is still sent to the final model.
 
 `apps/federated` is supporting engineering evidence: a separate Flower
 `ServerApp`/`ClientApp` project sends the same minimized report contract across
-two simulated SuperNodes. It is not connected to the AgentApp chat path, and a
-local simulation is not a claim of organizational isolation.
+two SuperNodes. Its canonical deployment uses containers with one silo's files
+mounted read-only into each ClientApp execution container. It is not connected
+to the AgentApp chat path, and shared-host containers are not a claim of
+organizational isolation.
+
+`addons/jetson-ocr` is an optional edge-input adapter. It accepts the reduced
+text event produced by the existing Jetson bridge, fails closed on uncertain
+OCR, and stores only a sanitized receipt. It does not alter the default demo,
+the protocol fixtures, or the CaseReport contract. See
+[addons/jetson-ocr/README.md](addons/jetson-ocr/README.md).
 
 See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the complete
 technical plan and [docs/DEMO.md](docs/DEMO.md) for the live script.
@@ -90,17 +109,21 @@ your federation, start `uv run flwr chat`, enter
 `@amargandhi/silo-safe /run conflict`. Ask follow-up questions normally in the
 same chat; selecting the agent again would start a new series.
 
-### Run the two-virtual-SuperNode proof
+### Run the containerized two-SuperNode proof
 
 ```bash
-cd apps/federated
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv sync --python 3.12 --extra dev --extra simulation
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run pytest
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr build
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr run . local \
-  --federation-config 'num-supernodes=2 client-resources-num-cpus=1' \
-  --run-config 'scenario="conflict"'
+./deploy/docker/start.sh
+./deploy/docker/verify-boundary.sh
+./deploy/docker/run.sh conflict
+./deploy/docker/run.sh harmonized
+./deploy/docker/run.sh timeout
 ```
+
+The default is deterministic replay. An optional model mode makes a separate
+Open Responses call inside each ClientApp container and fails closed if either
+provider fails. Provider keys are mounted from ignored read-only secret files,
+never stored in the repository or ordinary Docker environment values. See
+[deploy/docker/README.md](deploy/docker/README.md).
 
 ## Privacy and safety boundary
 
@@ -112,7 +135,9 @@ The repository deliberately makes narrow claims:
 - missing, malformed, conflicting, or unrecognized critical data fails closed;
 - the final state is never an approval;
 - test canaries prove raw fixture text is absent from the wire report, final
-  model input, and SiloSafe's persisted case record.
+  model input, and SiloSafe's persisted case record;
+- the federated FAB contains code only; its raw synthetic datasets are supplied
+  as separate node-local mounts.
 
 This prototype does **not** claim confidential computing, differential privacy,
 formal non-interference, production security, clinical safety, or physical

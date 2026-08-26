@@ -60,16 +60,33 @@ Say: “Silence is never treated as agreement.”
 
 ## 3:10–3:35 — Deeper Flower proof
 
-Show the saved local Framework log with two distinct virtual SuperNode IDs and
-the same report contract. Say: “This supporting run proves the minimized
-message path across two virtual SuperNodes. It is not connected to the chat and
-is not a physical-security claim.”
+Show the saved container boundary check and Framework log with two distinct
+SuperNode IDs. Say: “Each ClientApp has its own network and read-only dataset
+mount. Only a typed report crosses Flower. This is a shared-host deployment
+proof, not two hospitals, and it is not connected to this chat path.”
 
 ## 3:35–4:00 — Close
 
 “SiloSafe makes disagreement operational: scoped workers inspect, deterministic
 policy gates, the final model explains only the minimum report, and a human
 decides.”
+
+## Optional 20-second Jetson bonus
+
+Only use this after the four-minute core path succeeds. Hold up the printed
+synthetic amendment and run the prepared edge configuration.
+
+Show `SILOSAFE_EDGE_RECEIPT=...PROPOSED_FOR_REVIEW`, followed by the normal
+`HOLD` CaseReport and `SILOSAFE_EDGE_CASE_LINK=...NOT_APPLIED`.
+
+Say: “This site had a paper-only amendment. OCR ran on the Jetson; the camera
+frame stayed local. SiloSafe received only reduced evidence, treated it as an
+untrusted proposal, and did not silently change the case. One proposed repair
+does not resolve the remaining conflicts.”
+
+If the OCR receipt is uncertain, show `INCOMPLETE` and say: “The council never
+ran because uncertain OCR cannot become policy.” Use the saved sample receipt
+as a clearly labelled replay if the live camera is unreliable.
 
 ## Fallback
 

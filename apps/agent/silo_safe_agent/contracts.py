@@ -522,6 +522,7 @@ def validate_case_report(
                 "reply_node_ids",
                 "distinct_reply_count",
                 "runtime_claim",
+                "worker_runtime",
             },
             "federated receipt",
         )
@@ -532,10 +533,37 @@ def validate_case_report(
             raise ContractError("federated node IDs are invalid")
         if receipt["distinct_reply_count"] != len(set(receipt["reply_node_ids"])):
             raise ContractError("federated reply count is invalid")
-        if receipt["runtime_claim"] != (
-            "two virtual SuperNodes; not a physical isolation claim"
-        ):
+        if receipt["runtime_claim"] not in {
+            "two virtual SuperNodes; not a physical isolation claim",
+            (
+                "declared shared-host container demo; read-only mounts verified "
+                "out of band"
+            ),
+        }:
             raise ContractError("federated runtime claim is invalid")
+        runtime_rows = receipt["worker_runtime"]
+        if not isinstance(runtime_rows, list):
+            raise ContractError("federated worker runtime must be a list")
+        runtime_nodes: set[int] = set()
+        runtime_silos: set[str] = set()
+        for row in runtime_rows:
+            if not isinstance(row, dict):
+                raise ContractError("federated worker runtime row must be an object")
+            _exact_keys(
+                row,
+                {"node_id", "silo_id", "extraction_mode"},
+                "federated worker runtime row",
+            )
+            if not isinstance(row["node_id"], int) or row["node_id"] in runtime_nodes:
+                raise ContractError("federated worker runtime node is invalid")
+            if row["silo_id"] not in SILO_IDS or row["silo_id"] in runtime_silos:
+                raise ContractError("federated worker runtime silo is invalid")
+            if row["extraction_mode"] not in {"model", "deterministic"}:
+                raise ContractError("federated worker runtime mode is invalid")
+            runtime_nodes.add(row["node_id"])
+            runtime_silos.add(row["silo_id"])
+        if runtime_nodes != set(receipt["reply_node_ids"]):
+            raise ContractError("federated worker runtime nodes do not match replies")
         if candidate["verdict"] in {"HOLD", "READY_FOR_HUMAN_REVIEW"}:
             requested = receipt["requested_node_ids"]
             replied = receipt["reply_node_ids"]

@@ -12,16 +12,23 @@
   `READY_FOR_HUMAN_REVIEW`.
 - The stored and code-emitted gate verdict is deterministic; the final prose is
   model-generated and must be checked against that verdict.
-- A separate local Flower Framework proof uses two virtual SuperNodes and the
-  same minimized report contract.
+- A separate local Flower Framework deployment uses two containerized
+  SuperNodes, separate ClientApp networks, separate read-only data mounts, and
+  the same minimized report contract.
+- The federated FAB contains no synthetic protocol fixtures.
 - All included protocols and canaries are synthetic.
+- The optional Jetson adapter accepts only a controlled synthetic amendment,
+  stores no OCR text in AgentApp state, and never applies the proposal.
 
 ## Claims requiring saved runtime evidence
 
 - The AgentApp ran successfully on SuperGrid.
 - A follow-up reused the saved CaseReport without rerunning workers.
-- The local Framework proof received two distinct SuperNode replies.
+- The exact current container build received two distinct SuperNode replies.
+- Event sponsor model endpoints ran inside the SuperNode path.
 - The public Flower Hub app runs from its published app spec.
+- A live Jetson capture produced the displayed edge receipt; claim this only
+  after saving the matching hardware run evidence.
 
 ## Claims not to make
 
@@ -29,5 +36,8 @@
 - The system is privacy-preserving, secure, production-ready, or clinically safe.
 - The final agent can never access raw data in every deployment configuration.
 - The two-SuperNode proof is connected end-to-end to Flower Chat.
+- Shared-host containers are separate organizations or hardware machines.
 - SiloSafe approves a protocol or replaces clinical/research governance.
 - The synthetic gold-checked extractor is a general production document parser.
+- A valid OCR receipt proves that the printed amendment is authoritative or
+  that the photographed source is genuine.

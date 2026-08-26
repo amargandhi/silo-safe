@@ -128,7 +128,7 @@ def evaluate_reports(reports: Iterable[SiloReport], *, scenario: str) -> dict[st
         "limitations": [
             "synthetic fictional protocols",
             "decision support for human review only",
-            "AgentApp workers are logically input-scoped, not physically isolated",
+            "execution isolation depends on the selected deployment configuration",
         ],
     }
     return with_report_hash(report)

@@ -1,0 +1,6 @@
+[superlink]
+default = "silo-safe-docker"
+
+[superlink.silo-safe-docker]
+address = "127.0.0.1:9093"
+insecure = true
