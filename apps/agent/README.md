@@ -50,6 +50,11 @@ selecting the revised SiloSafe AgentApp. Follow-up questions reuse the stored
 sanitized report and do not rerun any SuperNode worker or the NLI model. Invalid,
 oversized, extra-field, wrong-policy, and bad-hash payloads are rejected.
 
+To include the optional Jetson OCR proposal, prepare the run configuration with
+`scripts/prepare_edge_run.py --v2-log <saved-log>`. The helper adds the required
+`--edge-silo` activation flag. A receipt without that explicit flag is rejected;
+a requested but missing or low-confidence receipt returns `INCOMPLETE`.
+
 ## Honest boundary
 
 The workers are logically input-scoped inside one AgentApp, not physically

@@ -182,7 +182,7 @@ def evaluate_edge_receipt(raw: str) -> dict[str, Any]:
 
 
 def unavailable_edge_receipt(reason: str) -> dict[str, Any]:
-    """Return a sanitized fail-closed result when the optional silo is absent."""
+    """Return a sanitized fail-closed result when the requested Jetson is absent."""
     if not isinstance(reason, str) or not reason.strip():
         raise ContractError("edge unavailability reason must be non-empty")
     return _base_result(raw_hash=_text_hash(""), reason=reason.strip())
@@ -222,6 +222,68 @@ def link_edge_to_case(
         "proposed_value": proposal["value"],
         "other_silo_value": relation[other_key]["value"],
         "would_match_other_silo": proposal["value"] == relation[other_key]["value"],
+        "case_verdict": case_report["verdict"],
+        "case_verdict_unchanged": True,
+    }
+
+
+def link_edge_to_v2_case(
+    receipt: dict[str, Any], case_report: dict[str, Any]
+) -> dict[str, Any]:
+    """Link one proposal to a validated three-silo report without applying it."""
+    if receipt.get("status") != EDGE_STATUS_PROPOSED:
+        raise ContractError("only accepted edge proposals can be linked to a case")
+    proposal = receipt.get("proposal")
+    if not isinstance(proposal, dict):
+        raise ContractError("accepted edge receipt is missing its proposal")
+    relations = case_report.get("relations")
+    if not isinstance(relations, list):
+        raise ContractError("V2 CaseReport relations are unavailable")
+
+    referent = proposal.get("referent")
+    current_values: dict[str, Any] = {}
+    for relation in relations:
+        if not isinstance(relation, dict) or relation.get("referent") != referent:
+            continue
+        for silo_key, claim_key in (
+            ("left_silo", "left_claim"),
+            ("right_silo", "right_claim"),
+        ):
+            silo_id = relation.get(silo_key)
+            claim = relation.get(claim_key)
+            if not isinstance(silo_id, str) or not isinstance(claim, dict):
+                raise ContractError("V2 relation shape is invalid")
+            value = claim.get("value")
+            if silo_id in current_values and current_values[silo_id] != value:
+                raise ContractError("V2 report contains inconsistent silo values")
+            current_values[silo_id] = value
+
+    expected_silos = {"hospital-a", "hospital-b", "hospital-c"}
+    if set(current_values) != expected_silos:
+        raise ContractError("proposal referent is incomplete in the V2 CaseReport")
+    target_silo = proposal.get("silo_id")
+    if target_silo not in expected_silos:
+        raise ContractError("proposal target silo is invalid")
+    proposed_value = proposal.get("value")
+    matching_silos = sorted(
+        silo_id
+        for silo_id, value in current_values.items()
+        if silo_id != target_silo and value == proposed_value
+    )
+    return {
+        "event_id": receipt["event_id"],
+        "case_id": case_report["case_id"],
+        "source_case_report_hash": case_report["report_hash"],
+        "proposal_status": "NOT_APPLIED",
+        "referent": referent,
+        "target_silo": target_silo,
+        "target_current_value": current_values[target_silo],
+        "proposed_value": proposed_value,
+        "council_current_values": [
+            {"silo_id": silo_id, "value": current_values[silo_id]}
+            for silo_id in sorted(current_values)
+        ],
+        "would_match_silos": matching_silos,
         "case_verdict": case_report["verdict"],
         "case_verdict_unchanged": True,
     }

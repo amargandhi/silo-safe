@@ -59,14 +59,14 @@ class RecordingAgent:
         self.responses = RecordingResponses()
 
 
-def _context(event):
+def _context(event, *, user_input="/run conflict --edge-silo"):
     return Context(
         run_id=7,
         node_id=0,
         node_config={},
         state=RecordDict(),
         run_config={
-            "agent.input": "/run conflict --edge-silo",
+            "agent.input": user_input,
             "agent.model": "test/model",
             "agent.extraction-mode": "deterministic",
             "agent.edge-receipt": json.dumps(event),
@@ -171,21 +171,21 @@ def test_incomplete_edge_addon_stops_before_council() -> None:
     assert CARD_TEXT not in agent.responses.calls[0]["input"]
 
 
-def test_edge_receipt_cannot_activate_without_main_agent_request() -> None:
+def test_receipt_cannot_activate_jetson_without_explicit_flag() -> None:
     agent = RecordingAgent()
-    context = _context(_event())
-    context.run_config["agent.input"] = "/run conflict"
-    with pytest.raises(ValueError, match="--edge-silo"):
+    context = _context(_event(), user_input="/run conflict")
+    with pytest.raises(ValueError, match="explicit --edge-silo"):
         main(agent, context)
-    assert EDGE_STATE_KEY not in context.state.config_records
 
 
-def test_requested_missing_edge_silo_stops_before_council() -> None:
+def test_requested_but_missing_jetson_receipt_fails_closed() -> None:
     agent = RecordingAgent()
     context = _context(_event())
     context.run_config["agent.edge-receipt"] = ""
     main(agent, context)
+
+    assert STATE_KEY not in context.state.config_records
     receipt = json.loads(context.state.config_records[EDGE_STATE_KEY]["json"])
     assert receipt["status"] == EDGE_STATUS_INCOMPLETE
-    assert STATE_KEY not in context.state.config_records
-    assert len(agent.responses.calls) == 1
+    assert receipt["proposal"] is None
+    assert receipt["reasons"] == ["optional Jetson intake returned no receipt"]

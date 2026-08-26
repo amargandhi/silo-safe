@@ -40,7 +40,9 @@ models producing summaries. It is a visible proof that:
    semantic wording;
 5. missing or uncertain evidence fails closed;
 6. the Flower Agent chat receives only the validated V2 `CaseReport` and can
-   explain it without seeing the source records.
+   explain it without seeing the source records;
+7. an optional Jetson OCR event can be compared as an untrusted amendment while
+   the original `HOLD` verdict remains unchanged.
 
 The final model cannot change the stored code-emitted verdict.
 
@@ -76,6 +78,11 @@ of confidential computing or organizational isolation.
 the schema, policy, content hash, three-node receipt, NLI receipt, and size
 before storing the report. Follow-up questions reuse the stored report without
 rerunning workers or NLI.
+
+`addons/jetson-ocr` is the optional hardware bonus. It follows the V1 safety
+design: explicit `--edge-silo` activation, confidence and clock checks, no image
+transmission, and a `NOT_APPLIED` proposal link. V2 compares the proposed value
+with all three silo values and gives the final model only that sanitized link.
 
 ## Keep rehearsing V1
 
@@ -116,6 +123,7 @@ after the event team confirms the exact endpoints and model identifiers. Keys
 remain in ignored read-only files and are never committed.
 
 See [docs/v2/DEMO.md](docs/v2/DEMO.md) for the staged demonstration,
+[docs/v2/LIVE_TEST_NOW.md](docs/v2/LIVE_TEST_NOW.md) for the shortest test path,
 [deploy/docker-v2/README.md](deploy/docker-v2/README.md) for setup, and
 [evidence/v2/RUNTIME_RESULTS.md](evidence/v2/RUNTIME_RESULTS.md) for observed
 run IDs, scores, hashes, and failure evidence.

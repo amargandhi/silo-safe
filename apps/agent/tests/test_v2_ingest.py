@@ -8,6 +8,8 @@ import pytest
 from flwr.app import Context, RecordDict
 
 from silo_safe_agent.agent_app import (
+    EDGE_LINK_STATE_KEY,
+    EDGE_STATE_KEY,
     STATE_KEY,
     V2_STATE_KEY,
     ingest_payload_from_input,
@@ -83,14 +85,42 @@ class FakeAgent:
         self.responses = FakeResponses()
 
 
-def context(user_input: str, state: RecordDict | None = None) -> Context:
+def context(
+    user_input: str,
+    state: RecordDict | None = None,
+    edge_receipt: str | None = None,
+) -> Context:
+    run_config = {"agent.input": user_input, "agent.model": "test/model"}
+    if edge_receipt is not None:
+        run_config["agent.edge-receipt"] = edge_receipt
     return Context(
         run_id=1,
         node_id=0,
         node_config={},
         state=state or RecordDict(),
-        run_config={"agent.input": user_input, "agent.model": "test/model"},
+        run_config=run_config,
     )
+
+
+def edge_event(**overrides) -> dict:
+    event = {
+        "event_id": "edge-demo-v2-001",
+        "device_id": "jetson-ocr-1",
+        "captured_at": "2026-08-26T10:30:00+00:00",
+        "device_captured_at": "2026-08-26T10:30:00+00:00",
+        "clock_status": "ok",
+        "text": (
+            "SYNTHETIC AMENDMENT\n"
+            "HOSPITAL B\n"
+            "MONITORING INTERVAL: 4 HOURS\n"
+            "REVIEW REQUIRED"
+        ),
+        "mean_confidence": 96.4,
+        "low_confidence_words": [],
+        "image_transmitted": False,
+    }
+    event.update(overrides)
+    return event
 
 
 def test_ingest_then_follow_up_reuses_validated_state() -> None:
@@ -151,3 +181,57 @@ def test_saved_log_prepares_an_exact_round_trip_command() -> None:
     log = "INFO start\n\x1b[92mSILOSAFE_CASE_REPORT=" + json.dumps(candidate) + "\x1b[0m\n"
     prepared = prepare_ingest_command(log)
     assert ingest_payload_from_input(prepared) == candidate
+
+
+def test_v2_ingest_links_sanitized_jetson_proposal_without_applying_it() -> None:
+    candidate = report()
+    raw_event = json.dumps(edge_event())
+    agent = FakeAgent()
+    ctx = context(command(candidate) + " --edge-silo", edge_receipt=raw_event)
+    main(agent, ctx)
+
+    link = json.loads(ctx.state.config_records[EDGE_LINK_STATE_KEY]["json"])
+    assert V2_STATE_KEY in ctx.state.config_records
+    assert EDGE_STATE_KEY in ctx.state.config_records
+    assert link["proposal_status"] == "NOT_APPLIED"
+    assert link["source_case_report_hash"] == candidate["report_hash"]
+    assert link["target_silo"] == "hospital-b"
+    assert link["target_current_value"] == 360
+    assert link["proposed_value"] == 240
+    assert link["would_match_silos"] == ["hospital-a", "hospital-c"]
+    assert link["case_verdict"] == "HOLD"
+    assert link["case_verdict_unchanged"] is True
+
+    final_input = agent.responses.calls[-1]["input"]
+    final_payload = json.loads(final_input)
+    assert final_payload["edge_proposal_link"] == link
+    assert edge_event()["text"] not in final_input
+
+    ctx.run_config["agent.input"] = "What did the Jetson propose?"
+    main(agent, ctx)
+    follow_up = json.loads(agent.responses.calls[-1]["input"])
+    assert follow_up["edge_proposal_link"] == link
+
+
+def test_incomplete_jetson_receipt_blocks_v2_ingest() -> None:
+    candidate = report()
+    agent = FakeAgent()
+    ctx = context(
+        command(candidate) + " --edge-silo",
+        edge_receipt=json.dumps(edge_event(mean_confidence=70.0)),
+    )
+    main(agent, ctx)
+
+    assert V2_STATE_KEY not in ctx.state.config_records
+    assert EDGE_STATE_KEY in ctx.state.config_records
+    assert EDGE_LINK_STATE_KEY not in ctx.state.config_records
+    request = json.loads(agent.responses.calls[-1]["input"])
+    assert request["edge_receipt"]["status"] == "INCOMPLETE"
+
+
+def test_v2_receipt_cannot_activate_jetson_without_explicit_flag() -> None:
+    candidate = report()
+    agent = FakeAgent()
+    ctx = context(command(candidate), edge_receipt=json.dumps(edge_event()))
+    with pytest.raises(ValueError, match="explicit --edge-silo"):
+        main(agent, ctx)

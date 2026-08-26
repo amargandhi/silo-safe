@@ -7,7 +7,7 @@ ClientApp SuperExecs. V1 remained running separately during these checks.
 The V2 federated FAB installed by the runs was
 `amargandhi.silo-safe-federated-v2.0.2.0.c61d13d9`. After the final AgentApp
 handoff documentation was added, the AgentApp FAB built as
-`amargandhi.silo-safe.0.1.0.dc682ce0`.
+`amargandhi.silo-safe.0.1.0.0ad6d41e`.
 
 ## Runtime boundary
 
@@ -113,3 +113,23 @@ HOLD sha256:58bbf5b92f3098e9af353d9ace472490a6880c743ef71bb60754c26244c83373
 This proves the local Flower-to-AgentApp serialization and validation seam. It
 does not claim that the revised AgentApp has already been published to the
 event's live Flower chat.
+
+## Jetson-to-V2 handoff evidence
+
+The real completed conflict log was combined with the repository's controlled
+Jetson sample event using the same temporary run-config helper used by V1. The
+V2 parser, receipt validator, and three-silo proposal linker returned:
+
+```text
+HOLD True PROPOSED_FOR_REVIEW NOT_APPLIED ['hospital-a', 'hospital-c'] True
+```
+
+The values mean: the report stayed `HOLD`; Jetson activation was explicit; the
+receipt passed; the amendment was not applied; it would align Hospital B with A
+and C; and the case verdict remained unchanged. AgentApp tests also prove that a
+receipt without `--edge-silo` is rejected and a requested but missing or
+low-confidence receipt fails `INCOMPLETE`.
+
+This is adapter and replay evidence. A physical Jetson camera/OCR run was not
+observed during this V2 check and must not be claimed until a fresh device event
+is produced.

@@ -14,12 +14,13 @@ or CaseReport contract modules.
 
 ## Existing-file integration surface
 
-`apps/agent/silo_safe_agent/agent_app.py` has only three edge hooks:
+`apps/agent/silo_safe_agent/agent_app.py` has four edge hooks:
 
 1. import the edge-intake helpers and declare two separate state keys;
-2. evaluate `agent.edge-receipt` before loading either protocol fixture only
-   when the main request includes `--edge-silo`;
-3. after the ordinary CaseReport is stored, log a non-applied case link.
+2. require explicit `--edge-silo` activation for either `/run` or `/ingest`;
+3. evaluate `agent.edge-receipt` before accepting the requested analysis;
+4. after V1 or V2 validation, log a non-applied case link. V2 also supplies the
+   sanitized link—not the OCR text—to the final explanatory model.
 
 `apps/agent/pyproject.toml` adds one optional config default:
 
@@ -28,5 +29,5 @@ edge-receipt = ""
 ```
 
 The remaining edits are documentation only. If `agent_app.py` changes during
-parallel development, reapply the three hooks around the current orchestration;
+parallel development, reapply the four hooks around the current orchestration;
 do not copy an older whole-file version over newer SiloSafe work.
