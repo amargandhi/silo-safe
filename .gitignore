@@ -21,3 +21,7 @@ evidence/private/
 deploy/docker/*.env
 deploy/docker/secrets/
 deploy/docker/flwr-home/.cache/
+deploy/docker-v2/*.env
+deploy/docker-v2/secrets/
+deploy/docker-v2/flwr-home/.cache/
+evidence/v2/*.log

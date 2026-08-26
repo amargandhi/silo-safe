@@ -4,6 +4,12 @@ SiloSafe compares minimized claims from two fictional hospital protocols. Run
 `/run conflict`, `/run harmonized`, or `/run timeout`, then ask follow-up
 questions in the same Flower conversation.
 
+V2 adds `/ingest <base64url-case-report>`. It accepts only a bounded, strictly
+validated three-node ClaimGuard CaseReport produced by `apps/federated-v2`.
+The report's content hash, policy, NLI receipt, and federated receipt are checked
+before it is stored. Existing `/run conflict|harmonized|timeout` behavior remains
+available as the stable V1 path.
+
 Two dataset-scoped worker passes receive different inputs. Their transient
 quotes are checked locally and converted to opaque evidence tokens.
 Deterministic code—not a model—returns and logs `INCOMPLETE`, `HOLD`, or
@@ -29,6 +35,20 @@ publishing and adding the app to a federation, start `uv run flwr chat`, choose
 the federation with `/federation @amargandhi/workspace`, then send
 `@amargandhi/silo-safe /run conflict`. Subsequent questions reuse that series
 when sent without selecting the agent again.
+
+## V2 handoff
+
+Save a V2 federated run log, then prepare the validated chat command:
+
+```bash
+UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run python \
+  scripts/prepare_v2_ingest.py /tmp/silo-safe-v2-conflict.log
+```
+
+The script prints one `/ingest ...` command. In Flower chat, send it after
+selecting the revised SiloSafe AgentApp. Follow-up questions reuse the stored
+sanitized report and do not rerun any SuperNode worker or the NLI model. Invalid,
+oversized, extra-field, wrong-policy, and bad-hash payloads are rejected.
 
 ## Honest boundary
 

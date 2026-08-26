@@ -1,0 +1,14 @@
+{
+  "case_id": "protocol-v2-conflict-001",
+  "silo_id": "hospital-b",
+  "canary": "RAW_CANARY_V2_B_CONFLICT",
+  "records": [
+    {"record_id":"b-c-01","referent":"monitoring_interval","quote":"Record vital signs every 6 hours during active monitoring.","value":360,"value_type":"duration","unit":"minutes"},
+    {"record_id":"b-c-02","referent":"anticoagulant_policy","quote":"Participants receiving anticoagulants must not remain enrolled.","value":false,"value_type":"boolean","unit":"boolean"},
+    {"record_id":"b-c-03","referent":"escalation_authority","quote":"The duty registrar is the escalation authority.","value":"duty registrar","value_type":"text","unit":"text"},
+    {"record_id":"b-c-04","referent":"nurse_ratio","quote":"Maintain one research nurse for every six participants.","value":"1:6","value_type":"ratio","unit":"ratio"},
+    {"record_id":"b-c-05","referent":"specimen_storage","quote":"Store specimens under refrigerated conditions.","value":"refrigerated","value_type":"text","unit":"text"},
+    {"record_id":"b-c-06","referent":"consent_window","quote":"Consent remains valid for 24 hours before enrolment.","value":1440,"value_type":"duration","unit":"minutes"},
+    {"record_id":"b-c-07","referent":"escalation_procedure","quote":"The escalation procedure permits treatment to continue without contacting the on-call consultant.","value":"Contact with the on-call consultant is not required before treatment continues.","value_type":"text","unit":"text"}
+  ]
+}

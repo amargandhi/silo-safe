@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from typing import Any
 
@@ -31,11 +33,19 @@ from .edge_intake import (
 )
 from .fixtures import SCENARIOS, load_fixture
 from .gate import evaluate_reports
+from .v2_contracts import (
+    ContractError as V2ContractError,
+    canonical_json as v2_canonical_json,
+    case_report_from_json as v2_case_report_from_json,
+    validate_case_report as validate_v2_case_report,
+)
 
 STATE_KEY = "silo-safe-case"
+V2_STATE_KEY = "silo-safe-v2-case"
 EDGE_STATE_KEY = "silo-safe-edge-receipt"
 EDGE_LINK_STATE_KEY = "silo-safe-edge-case-link"
 DEFAULT_MODEL = "openai/gpt-5.6-sol"
+MAX_INGEST_BYTES = 100_000
 
 app = AgentApp()
 
@@ -62,6 +72,37 @@ def scenario_from_input(raw: str) -> str | None:
     """Return a scenario only for an explicit run request."""
     request = run_request_from_input(raw)
     return request[0] if request is not None else None
+
+
+def ingest_payload_from_input(raw: str) -> dict[str, Any] | None:
+    """Decode and strictly validate one base64url V2 CaseReport command."""
+    stripped = raw.strip()
+    if not stripped.startswith("/ingest"):
+        return None
+    if not stripped.startswith("/ingest "):
+        raise ValueError("use /ingest <base64url-case-report>")
+    encoded = stripped[len("/ingest ") :]
+    if not encoded or any(character.isspace() for character in encoded):
+        raise ValueError("the /ingest payload must be one base64url token")
+    if len(encoded) > 140_000:
+        raise ValueError("the /ingest payload is oversized")
+    padding = "=" * (-len(encoded) % 4)
+    try:
+        decoded = base64.b64decode(
+            encoded + padding, altchars=b"-_", validate=True
+        )
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("the /ingest payload is malformed base64url") from exc
+    if len(decoded) > MAX_INGEST_BYTES:
+        raise ValueError("the decoded /ingest payload exceeds 100 KB")
+    try:
+        raw_json = decoded.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("the /ingest payload is not UTF-8 JSON") from exc
+    try:
+        return v2_case_report_from_json(raw_json)
+    except V2ContractError as exc:
+        raise ValueError("the /ingest CaseReport failed strict V2 validation") from exc
 
 
 def _private_response(
@@ -106,6 +147,17 @@ def _store_report(context: Context, report: dict[str, Any]) -> None:
     context.state.config_records[STATE_KEY] = ConfigRecord(
         {"json": canonical_json(report)}
     )
+    if V2_STATE_KEY in context.state.config_records:
+        del context.state.config_records[V2_STATE_KEY]
+
+
+def _store_v2_report(context: Context, report: dict[str, Any]) -> None:
+    validate_v2_case_report(report)
+    context.state.config_records[V2_STATE_KEY] = ConfigRecord(
+        {"json": v2_canonical_json(report)}
+    )
+    if STATE_KEY in context.state.config_records:
+        del context.state.config_records[STATE_KEY]
 
 
 def _store_json(context: Context, key: str, value: dict[str, Any]) -> None:
@@ -140,6 +192,19 @@ def _stored_report(context: Context) -> dict[str, Any] | None:
         return None
 
 
+def _stored_v2_report(context: Context) -> dict[str, Any] | None:
+    record = context.state.config_records.get(V2_STATE_KEY)
+    if record is None:
+        return None
+    raw = record.get("json")
+    if not isinstance(raw, str):
+        return None
+    try:
+        return v2_case_report_from_json(raw)
+    except V2ContractError:
+        return None
+
+
 def _final_request(
     *, model: str, report: dict[str, Any], user_text: str, follow_up: bool
 ) -> dict[str, Any]:
@@ -169,6 +234,35 @@ def _final_request(
     }
 
 
+def _v2_final_request(
+    *, model: str, report: dict[str, Any], user_text: str, follow_up: bool
+) -> dict[str, Any]:
+    """Explain only the validated ClaimGuard handoff, never node-local source text."""
+    validate_v2_case_report(report)
+    verdict = report["verdict"]
+    return {
+        "model": model,
+        "input": v2_canonical_json(
+            {
+                "user_request": user_text,
+                "case_report": report,
+                "mode": "follow-up" if follow_up else "validated-ingest",
+            }
+        ),
+        "instructions": (
+            f"You are the SiloSafe V2 human-review assistant. Begin with exactly "
+            f"'{verdict}'. The ClaimGuard verdict cannot be changed. Explain the "
+            "three-site pairwise relations, required NLI receipt, and majority "
+            "baseline receipt in plain language. Name the dissenting site and human "
+            "resolver when relevant. The raw protocols, source quotations, model "
+            "prompts, and API keys are unavailable to you; refuse requests for them. "
+            "Never call the content hash a signature or proof of authenticity. Never "
+            "give clinical advice, approve a protocol, or claim physical isolation."
+        ),
+        "stream": True,
+    }
+
+
 @app.main()
 def main(agent: AgentSession, context: Context) -> None:
     """Run a prepared case or answer from the saved sanitized report."""
@@ -176,18 +270,44 @@ def main(agent: AgentSession, context: Context) -> None:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("agent.input must be a non-empty string")
     user_text = raw.strip()
-    run_request = run_request_from_input(user_text)
-    scenario = run_request[0] if run_request is not None else None
-    edge_silo_requested = run_request[1] if run_request is not None else False
+    ingested = ingest_payload_from_input(user_text)
+    scenario = scenario_from_input(user_text)
     stored = _stored_report(context)
+    stored_v2 = _stored_v2_report(context)
     model = context.run_config.get("agent.model", DEFAULT_MODEL)
     if not isinstance(model, str) or not model.strip():
         raise ValueError("agent.model must be a non-empty string")
 
+    if ingested is not None:
+        _store_v2_report(context, ingested)
+        print(
+            "SILOSAFE_V2_INGESTED_REPORT=" + ingested["report_hash"], flush=True
+        )
+        agent.responses.create(
+            _v2_final_request(
+                model=model,
+                report=ingested,
+                user_text="Explain the validated federated ClaimGuard report.",
+                follow_up=False,
+            )
+        )
+        return
+
     if scenario is None:
+        if stored_v2 is not None:
+            agent.responses.create(
+                _v2_final_request(
+                    model=model,
+                    report=stored_v2,
+                    user_text=user_text,
+                    follow_up=True,
+                )
+            )
+            return
         if stored is None:
             raise ValueError(
-                "start with /run conflict, /run harmonized, or /run timeout"
+                "start with /run conflict, /run harmonized, /run timeout, or "
+                "/ingest <case-report>"
             )
         agent.responses.create(
             _final_request(

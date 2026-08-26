@@ -1,0 +1,14 @@
+{
+  "case_id": "protocol-v2-timeout-001",
+  "silo_id": "hospital-a",
+  "canary": "RAW_CANARY_V2_A_TIMEOUT",
+  "records": [
+    {"record_id":"a-t-01","referent":"monitoring_interval","quote":"Record vital signs every 4 hours during active monitoring.","value":240,"value_type":"duration","unit":"minutes"},
+    {"record_id":"a-t-02","referent":"anticoagulant_policy","quote":"Participants receiving anticoagulants may remain enrolled with consultant oversight.","value":true,"value_type":"boolean","unit":"boolean"},
+    {"record_id":"a-t-03","referent":"escalation_authority","quote":"The on-call consultant is the escalation authority.","value":"on-call consultant","value_type":"text","unit":"text"},
+    {"record_id":"a-t-04","referent":"nurse_ratio","quote":"Maintain one research nurse for every six participants.","value":"1:6","value_type":"ratio","unit":"ratio"},
+    {"record_id":"a-t-05","referent":"specimen_storage","quote":"Store specimens under refrigerated conditions.","value":"refrigerated","value_type":"text","unit":"text"},
+    {"record_id":"a-t-06","referent":"consent_window","quote":"Consent remains valid for 24 hours before enrolment.","value":1440,"value_type":"duration","unit":"minutes"},
+    {"record_id":"a-t-07","referent":"escalation_procedure","quote":"The escalation procedure requires staff to contact the on-call consultant before treatment continues.","value":"Contact with the on-call consultant is required before treatment continues.","value_type":"text","unit":"text"}
+  ]
+}

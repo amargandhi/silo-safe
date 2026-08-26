@@ -1,0 +1,14 @@
+{
+  "case_id": "protocol-v2-harmonized-001",
+  "silo_id": "hospital-c",
+  "canary": "RAW_CANARY_V2_C_HARMONIZED",
+  "records": [
+    {"record_id":"c-h-01","referent":"monitoring_interval","quote":"Active monitoring requires vital signs at four-hour intervals.","value":240,"value_type":"duration","unit":"minutes"},
+    {"record_id":"c-h-02","referent":"anticoagulant_policy","quote":"Anticoagulant use is permitted when a consultant supervises enrolment.","value":true,"value_type":"boolean","unit":"boolean"},
+    {"record_id":"c-h-03","referent":"escalation_authority","quote":"Escalations are owned by the on-call consultant.","value":"on-call consultant","value_type":"text","unit":"text"},
+    {"record_id":"c-h-04","referent":"nurse_ratio","quote":"The required research-nurse ratio is one to six.","value":"1:6","value_type":"ratio","unit":"ratio"},
+    {"record_id":"c-h-05","referent":"specimen_storage","quote":"Specimens must remain refrigerated.","value":"refrigerated","value_type":"text","unit":"text"},
+    {"record_id":"c-h-06","referent":"consent_window","quote":"The enrolment consent window is twenty-four hours.","value":1440,"value_type":"duration","unit":"minutes"},
+    {"record_id":"c-h-07","referent":"escalation_procedure","quote":"Under the escalation procedure, treatment cannot continue until staff contact the on-call consultant.","value":"Before treatment continues, staff must contact the on-call consultant.","value_type":"text","unit":"text"}
+  ]
+}

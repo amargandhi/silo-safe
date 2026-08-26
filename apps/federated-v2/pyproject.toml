@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "silo-safe-federated-v2"
+version = "0.2.0"
+description = "Three-SuperNode Flower proof with ClaimGuard and required pinned NLI"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "flwr>=1.35.0,<=1.35.0",
+  "httpx==0.28.1",
+  "safetensors==0.6.2",
+  "sentencepiece==0.2.1",
+  "torch==2.8.0",
+  "transformers==4.55.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+simulation = ["flwr[simulation]==1.35.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["silo_safe_federated_v2"]
+
+[tool.flwr.app]
+publisher = "amargandhi"
+display-name = "SiloSafe ClaimGuard V2"
+fab-format-version = 1
+flwr-version-target = "1.35.0"
+fab-include = ["silo_safe_federated_v2/**/*.py", "LICENSE", "README.md"]
+
+[tool.flwr.app.config]
+scenario = "conflict"
+extraction-mode = "deterministic"
+runtime-profile = "simulation"
+
+[tool.flwr.app.components]
+serverapp = "silo_safe_federated_v2.server_app:app"
+clientapp = "silo_safe_federated_v2.client_app:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

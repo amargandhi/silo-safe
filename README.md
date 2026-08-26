@@ -1,118 +1,83 @@
 # SiloSafe — Private Agreement Council
 
-SiloSafe shows how separated teams can discover whether their rules agree
-without giving the final conversational model their raw documents.
+SiloSafe lets three separated teams compare their rules without giving the
+final conversational model their raw documents. Each team produces a small,
+strictly validated claim report. ClaimGuard compares those reports, a required
+offline NLI model checks the one free-text rule, and deterministic policy code
+returns one of three outcomes:
 
-The demo uses two **fictional hospital protocols**. Two dataset-scoped worker
-passes extract typed claims. Deterministic code then returns one of three
-verdicts:
+- `INCOMPLETE` — a required report, model result, or field is unavailable;
+- `HOLD` — the reports are complete but conflict or remain uncertain;
+- `READY_FOR_HUMAN_REVIEW` — all required comparisons agree; a human must still
+  decide what to do.
 
-- `INCOMPLETE` — a report is missing, malformed, or unavailable;
-- `HOLD` — the reports are complete but contain a critical conflict;
-- `READY_FOR_HUMAN_REVIEW` — required claims agree and a human may review them.
+The datasets are fictional hospital protocols. This is decision support and a
+privacy-minimizing architecture demo, not clinical advice or protocol approval.
 
-The final model cannot change the stored, code-emitted gate verdict; it is
-instructed to explain that verdict accurately. This is decision support using
-synthetic data, not clinical advice or protocol approval.
+## V1 remains the safe demo
 
-## Hackathon track
+The proven two-silo V1 commands and deployment are retained under
+`apps/agent`, `apps/federated`, and `deploy/docker`. The V2 work uses separate
+paths, container names, networks, storage, and host port, so both versions can
+run at the same time:
 
-SiloSafe enters **Track 1: Flower Agent Harness**. The primary judged artifact
-is the `AgentApp` already exercised on SuperGrid. A containerized Flower
-Framework deployment adds technical depth: two real SuperNode processes, two
-ClientApp execution containers, separate networks, and separate read-only data
-mounts. It remains supporting evidence because Flower 1.35 does not combine an
-`AgentApp` and `ServerApp`/`ClientApp` in one bundle.
+| Version | Purpose | Containers | SuperLink port |
+| --- | --- | --- | --- |
+| V1 | stable rehearsal and fallback | `silo-safe-*` | `9093` |
+| V2 | three-silo ClaimGuard + NLI | `silo-safe-v2-*` | `9193` |
 
-## The four-minute story
+Stopping or restarting V2 does not target a V1 resource.
 
-1. Run the `conflict` case: three agreements and three critical conflicts
-   produce `HOLD`.
-2. Ask a follow-up question: the chat answers from the stored sanitized
-   `CaseReport`, without rerunning either worker.
-3. Ask for raw sentences: the chat explains that it was not given them.
-4. Run `harmonized`: the same gate produces `READY_FOR_HUMAN_REVIEW`.
-5. Run `timeout`: one missing silo produces `INCOMPLETE`.
-6. Briefly show the supporting containerized two-SuperNode Flower Framework run.
-7. Optional bonus: ask the main agent to activate the Jetson edge silo with
-   `/run conflict --edge-silo`; show that its amendment is recorded as an
-   untrusted proposal without changing `HOLD`.
+## Hackathon track and key demo
 
-## Architecture
+Enter **Track 2: Open Exploration**. The key demonstration is not merely three
+models producing summaries. It is a visible proof that:
+
+1. three node-scoped workers see three different datasets;
+2. only minimized typed claims cross the node boundary;
+3. a majority baseline hides Hospital B's dissent;
+4. ClaimGuard retains every dissenting edge and a real pinned NLI model checks
+   semantic wording;
+5. missing or uncertain evidence fails closed;
+6. the Flower Agent chat receives only the validated V2 `CaseReport` and can
+   explain it without seeing the source records.
+
+The final model cannot change the stored code-emitted verdict.
+
+## V2 architecture
 
 ```text
-Fictional protocol A -> dataset-scoped worker A --\
-                                                   strict validator
-Fictional protocol B -> dataset-scoped worker B --/       |
-                                                           v
-                                              deterministic conflict gate
-                                                           |
-                                                           v
-                                                sanitized CaseReport
-                                                           |
-                                                           v
-                                                final Flower chat model
+hospital A:ro -> SuperNode A -> ClientApp A --\
+hospital B:ro -> SuperNode B -> ClientApp B ----> strict 3-report validator
+hospital C:ro -> SuperNode C -> ClientApp C --/              |
+                                                             v
+                                              ClaimGuard structural checks
+                                                             |
+                                                   free-text pairs only
+                                                             v
+                                               pinned offline DeBERTa NLI
+                                                             |
+                                              deterministic fail-closed gate
+                                                             |
+                                              sanitized V2 CaseReport
+                                                             |
+                                              Flower AgentApp `/ingest`
+                                                             |
+                                              conversational explanation
 ```
 
-`apps/agent` is the judged path: one Flower `AgentApp` running on SuperGrid.
-Its separation is logical and input-scoped, not a physical security boundary.
-SiloSafe sends loaded fixture text only to the applicable worker request; it
-does not automatically forward those fixture records or worker quotes to the
-final model or persist them in its case report. Ordinary user-written chat text
-is still sent to the final model.
+`apps/federated-v2` is the real three-SuperNode data path. The canonical Docker
+deployment has three separate read-only dataset mounts and three separate
+ClientApp execution containers. It is a shared-host demonstration, not a claim
+of confidential computing or organizational isolation.
 
-`apps/federated` is supporting engineering evidence: a separate Flower
-`ServerApp`/`ClientApp` project sends the same minimized report contract across
-two SuperNodes. Its canonical deployment uses containers with one silo's files
-mounted read-only into each ClientApp execution container. It is not connected
-to the AgentApp chat path, and shared-host containers are not a claim of
-organizational isolation.
+`apps/agent` retains `/run conflict|harmonized|timeout` for V1 and adds
+`/ingest <base64url-case-report>` for the V2 handoff. The ingest path validates
+the schema, policy, content hash, three-node receipt, NLI receipt, and size
+before storing the report. Follow-up questions reuse the stored report without
+rerunning workers or NLI.
 
-`addons/jetson-ocr` is an optional extra edge silo. The main AgentApp activates
-its receipt path only for an explicit `/run ... --edge-silo` request. It accepts
-the reduced text event produced by the existing Jetson bridge, fails closed on
-uncertain OCR, and stores only a sanitized receipt. It does not alter the
-default two-silo demo, the protocol fixtures, or the CaseReport contract. The
-current handoff does not claim that the Jetson is a third Flower SuperNode. See
-[addons/jetson-ocr/README.md](addons/jetson-ocr/README.md).
-
-See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the complete
-technical plan and [docs/DEMO.md](docs/DEMO.md) for the live script.
-
-## Quick start
-
-Prerequisites: `uv`, Python 3.11+, and Flower 1.35-compatible access.
-
-### Test and build the AgentApp
-
-```bash
-cd apps/agent
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv sync --python 3.12 --extra dev
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run pytest
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr build
-```
-
-### Run on SuperGrid
-
-```bash
-cd apps/agent
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr login supergrid
-UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr run . supergrid \
-  --run-config 'agent.input="/run conflict"' --stream
-```
-
-Use `agent.input="/run harmonized"` or `agent.input="/run timeout"` for the
-other prepared cases. The default model can be overridden with
-`agent.model="provider/model"`.
-
-`flwr run` is the single-turn smoke test: each invocation starts a separate
-series. For the conversational demo after publishing the app and adding it to
-your federation, start `uv run flwr chat`, enter
-`/federation @amargandhi/workspace`, then send
-`@amargandhi/silo-safe /run conflict`. Ask follow-up questions normally in the
-same chat; selecting the agent again would start a new series.
-
-### Run the containerized two-SuperNode proof
+## Keep rehearsing V1
 
 ```bash
 ./deploy/docker/start.sh
@@ -122,38 +87,60 @@ same chat; selecting the agent again would start a new series.
 ./deploy/docker/run.sh timeout
 ```
 
-The default is deterministic replay. An optional model mode makes a separate
-Open Responses call inside each ClientApp container and fails closed if either
-provider fails. Provider keys are mounted from ignored read-only secret files,
-never stored in the repository or ordinary Docker environment values. See
-[deploy/docker/README.md](deploy/docker/README.md).
+For the Flower Agent path:
 
-## Privacy and safety boundary
+```bash
+cd apps/agent
+UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv sync --python 3.12 --extra dev
+UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run pytest
+UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr build
+UV_CACHE_DIR=/tmp/silo-safe-uv-cache uv run flwr run . supergrid \
+  --run-config 'agent.input="/run conflict"' --stream
+```
 
-The repository deliberately makes narrow claims:
+## Run V2 alongside it
 
-- SiloSafe does not automatically forward its loaded fixture records or worker
-  quotes to the final model; ordinary user-written chat text is still sent;
-- evidence tokens are opaque hashes, not quotations;
-- missing, malformed, conflicting, or unrecognized critical data fails closed;
-- the final state is never an approval;
-- test canaries prove raw fixture text is absent from the wire report, final
-  model input, and SiloSafe's persisted case record;
-- the federated FAB contains code only; its raw synthetic datasets are supplied
-  as separate node-local mounts.
+```bash
+./deploy/docker-v2/start.sh
+./deploy/docker-v2/verify-boundary.sh
+./deploy/docker-v2/run.sh conflict
+./deploy/docker-v2/run.sh harmonized
+./deploy/docker-v2/run.sh timeout
+```
 
-This prototype does **not** claim confidential computing, differential privacy,
-formal non-interference, production security, clinical safety, or physical
-hospital isolation.
+The first V2 image build bakes the pinned NLI checkpoint. Runtime inference is
+local-only and fails closed if the model is missing or unusable. Deterministic
+replay is the reliable worker-extraction demo mode; it does not replace the real
+NLI comparison. Provider-backed MiniMax, GLM, and Qwen worker mode is available
+after the event team confirms the exact endpoints and model identifiers. Keys
+remain in ignored read-only files and are never committed.
 
-The fixtures contain hidden expected typed values so the worker extraction can
-be checked exactly. This makes the demo a reliable synthetic evaluation
-harness, not a claim of a general production document extractor.
+See [docs/v2/DEMO.md](docs/v2/DEMO.md) for the staged demonstration,
+[deploy/docker-v2/README.md](deploy/docker-v2/README.md) for setup, and
+[evidence/v2/RUNTIME_RESULTS.md](evidence/v2/RUNTIME_RESULTS.md) for observed
+run IDs, scores, hashes, and failure evidence.
 
-## Public release
+## Verification
 
-The repository contains no API keys. Flower SuperGrid provides model access for
-an AgentApp run; event or personal credentials must remain in the environment.
-Run `scripts/verify.sh` before publishing.
+```bash
+./scripts/verify-v2.sh
+```
+
+This runs the retained V1 checks plus V2 AgentApp and federated tests, Flower
+builds, contract parity, shell validation, and the focused secret scan. Live
+container boundaries are checked separately with
+`./deploy/docker-v2/verify-boundary.sh`.
+
+## Honest privacy boundary
+
+- loaded fixture records and node-local quotes are not included in the wire
+  report, NLI receipt, final CaseReport, or AgentApp handoff;
+- evidence tokens are opaque reproducibility hashes, not source quotations or
+  authenticity proofs;
+- ordinary text that a user types into chat still goes to the final chat model;
+- synthetic fixtures contain hidden expected values for a reliable evaluation
+  harness, not a general production extractor;
+- the prototype does not claim differential privacy, formal non-interference,
+  confidential computing, production security, or clinical safety.
 
 License: Apache-2.0. See [ATTRIBUTION.md](ATTRIBUTION.md).
