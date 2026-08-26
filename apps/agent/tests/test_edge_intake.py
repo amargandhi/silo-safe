@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from flwr.app import Context, RecordDict
 
 from silo_safe_agent.agent_app import (
@@ -13,6 +14,7 @@ from silo_safe_agent.edge_intake import (
     EDGE_STATUS_PROPOSED,
     evaluate_edge_receipt,
     link_edge_to_case,
+    unavailable_edge_receipt,
 )
 from silo_safe_agent.extract import deterministic_report
 from silo_safe_agent.fixtures import load_fixture
@@ -64,7 +66,7 @@ def _context(event):
         node_config={},
         state=RecordDict(),
         run_config={
-            "agent.input": "/run conflict",
+            "agent.input": "/run conflict --edge-silo",
             "agent.model": "test/model",
             "agent.extraction-mode": "deterministic",
             "agent.edge-receipt": json.dumps(event),
@@ -85,6 +87,13 @@ def test_valid_card_becomes_sanitized_untrusted_proposal() -> None:
     }
     assert CARD_TEXT not in json.dumps(receipt)
     assert receipt["image_transmitted"] is False
+
+
+def test_missing_optional_edge_silo_fails_closed() -> None:
+    receipt = unavailable_edge_receipt("optional edge silo returned no receipt")
+    assert receipt["status"] == EDGE_STATUS_INCOMPLETE
+    assert receipt["proposal"] is None
+    assert receipt["reasons"] == ["optional edge silo returned no receipt"]
 
 
 def test_low_confidence_card_fails_closed_without_persisting_text() -> None:
@@ -160,3 +169,23 @@ def test_incomplete_edge_addon_stops_before_council() -> None:
     request_payload = json.loads(agent.responses.calls[0]["input"])
     assert request_payload["edge_receipt"]["status"] == EDGE_STATUS_INCOMPLETE
     assert CARD_TEXT not in agent.responses.calls[0]["input"]
+
+
+def test_edge_receipt_cannot_activate_without_main_agent_request() -> None:
+    agent = RecordingAgent()
+    context = _context(_event())
+    context.run_config["agent.input"] = "/run conflict"
+    with pytest.raises(ValueError, match="--edge-silo"):
+        main(agent, context)
+    assert EDGE_STATE_KEY not in context.state.config_records
+
+
+def test_requested_missing_edge_silo_stops_before_council() -> None:
+    agent = RecordingAgent()
+    context = _context(_event())
+    context.run_config["agent.edge-receipt"] = ""
+    main(agent, context)
+    receipt = json.loads(context.state.config_records[EDGE_STATE_KEY]["json"])
+    assert receipt["status"] == EDGE_STATUS_INCOMPLETE
+    assert STATE_KEY not in context.state.config_records
+    assert len(agent.responses.calls) == 1

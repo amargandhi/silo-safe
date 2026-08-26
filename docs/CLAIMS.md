@@ -17,8 +17,10 @@
   the same minimized report contract.
 - The federated FAB contains no synthetic protocol fixtures.
 - All included protocols and canaries are synthetic.
-- The optional Jetson adapter accepts only a controlled synthetic amendment,
-  stores no OCR text in AgentApp state, and never applies the proposal.
+- The optional Jetson edge-silo path activates only when the main AgentApp
+  receives `/run ... --edge-silo`, accepts only a controlled synthetic
+  amendment, stores no OCR text in AgentApp state, and never applies it.
+- The current Jetson handoff is not a third Flower SuperNode.
 
 ## Claims requiring saved runtime evidence
 

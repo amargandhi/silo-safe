@@ -17,7 +17,8 @@ or CaseReport contract modules.
 `apps/agent/silo_safe_agent/agent_app.py` has only three edge hooks:
 
 1. import the edge-intake helpers and declare two separate state keys;
-2. evaluate `agent.edge-receipt` before loading either protocol fixture;
+2. evaluate `agent.edge-receipt` before loading either protocol fixture only
+   when the main request includes `--edge-silo`;
 3. after the ordinary CaseReport is stored, log a non-applied case link.
 
 `apps/agent/pyproject.toml` adds one optional config default:

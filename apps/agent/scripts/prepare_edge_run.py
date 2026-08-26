@@ -31,7 +31,7 @@ def main() -> None:
         raise SystemExit(f"refusing to overwrite {args.output}; pass --force")
     lines = [
         "[agent]",
-        f"input = {json.dumps('/run ' + args.scenario)}",
+        f"input = {json.dumps('/run ' + args.scenario + ' --edge-silo')}",
         f"extraction-mode = {json.dumps(args.extraction_mode)}",
         f"edge-receipt = {json.dumps(raw, ensure_ascii=True)}",
         "",

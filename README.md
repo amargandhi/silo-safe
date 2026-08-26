@@ -34,8 +34,9 @@ mounts. It remains supporting evidence because Flower 1.35 does not combine an
 4. Run `harmonized`: the same gate produces `READY_FOR_HUMAN_REVIEW`.
 5. Run `timeout`: one missing silo produces `INCOMPLETE`.
 6. Briefly show the supporting containerized two-SuperNode Flower Framework run.
-7. Optional bonus: scan a controlled synthetic amendment on the Jetson and
-   show that it is recorded as an untrusted proposal without changing `HOLD`.
+7. Optional bonus: ask the main agent to activate the Jetson edge silo with
+   `/run conflict --edge-silo`; show that its amendment is recorded as an
+   untrusted proposal without changing `HOLD`.
 
 ## Architecture
 
@@ -67,10 +68,12 @@ mounted read-only into each ClientApp execution container. It is not connected
 to the AgentApp chat path, and shared-host containers are not a claim of
 organizational isolation.
 
-`addons/jetson-ocr` is an optional edge-input adapter. It accepts the reduced
-text event produced by the existing Jetson bridge, fails closed on uncertain
-OCR, and stores only a sanitized receipt. It does not alter the default demo,
-the protocol fixtures, or the CaseReport contract. See
+`addons/jetson-ocr` is an optional extra edge silo. The main AgentApp activates
+its receipt path only for an explicit `/run ... --edge-silo` request. It accepts
+the reduced text event produced by the existing Jetson bridge, fails closed on
+uncertain OCR, and stores only a sanitized receipt. It does not alter the
+default two-silo demo, the protocol fixtures, or the CaseReport contract. The
+current handoff does not claim that the Jetson is a third Flower SuperNode. See
 [addons/jetson-ocr/README.md](addons/jetson-ocr/README.md).
 
 See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the complete

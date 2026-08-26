@@ -1,11 +1,14 @@
-# Optional Jetson OCR intake
+# Optional Jetson edge silo
 
-This add-on lets the existing SiloSafe AgentApp receive one reduced OCR event
-from the Jetson bridge. It is deliberately outside the default demo path.
+This add-on lets the main SiloSafe AgentApp explicitly request one reduced OCR
+event from an optional Jetson edge silo. It is deliberately outside the default
+two-hospital demo path and activates only for `/run ... --edge-silo`.
 See `MERGE.md` for the intentionally small integration surface.
 
 The add-on:
 
+- cannot activate from a supplied receipt alone; the main AgentApp request must
+  include `--edge-silo`;
 - accepts only the controlled synthetic amendment format in `PRINT_CARD.txt`;
 - requires confidence of at least 85, no low-confidence words, a verified
   device clock, and `image_transmitted: false`;
@@ -29,6 +32,10 @@ uv run flwr run . supergrid \
 
 For a live card, replace `sample_event.json` with the latest event file written
 by the Jetson OCR bridge. Use the sample only as a clearly labelled replay.
+
+The current handoff is a prepared run configuration. It proves explicit
+main-agent activation and receipt validation, but it does not claim the Jetson
+is already registered as a third Flower SuperNode.
 
 Expected log records:
 

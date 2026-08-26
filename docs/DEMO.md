@@ -73,8 +73,9 @@ decides.”
 
 ## Optional 20-second Jetson bonus
 
-Only use this after the four-minute core path succeeds. Hold up the printed
-synthetic amendment and run the prepared edge configuration.
+Only use this after the four-minute core path succeeds. Ask the main agent to
+activate the optional extra silo with `/run conflict --edge-silo`, hold up the
+printed synthetic amendment, and run the prepared edge configuration.
 
 Show `SILOSAFE_EDGE_RECEIPT=...PROPOSED_FOR_REVIEW`, followed by the normal
 `HOLD` CaseReport and `SILOSAFE_EDGE_CASE_LINK=...NOT_APPLIED`.

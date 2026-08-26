@@ -181,6 +181,13 @@ def evaluate_edge_receipt(raw: str) -> dict[str, Any]:
     }
 
 
+def unavailable_edge_receipt(reason: str) -> dict[str, Any]:
+    """Return a sanitized fail-closed result when the optional silo is absent."""
+    if not isinstance(reason, str) or not reason.strip():
+        raise ContractError("edge unavailability reason must be non-empty")
+    return _base_result(raw_hash=_text_hash(""), reason=reason.strip())
+
+
 def link_edge_to_case(
     receipt: dict[str, Any], case_report: dict[str, Any]
 ) -> dict[str, Any]:
