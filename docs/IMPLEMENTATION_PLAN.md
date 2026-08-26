@@ -1,7 +1,8 @@
 # SiloSafe technical implementation plan
 
-Status: primary vertical slice implemented and under test. Public release remains
-`HOLD` until the full validation and account-dependent run gates pass.
+Status: Track 1 primary vertical slice and shared-host container extension are
+implemented and runtime-tested. Hub publication and same-series chat rehearsal
+remain `HOLD` gates.
 
 ## 1. Goal in simple words
 
@@ -17,8 +18,8 @@ missing evidence must stop the workflow.
 ## 2. Locked product contract
 
 - Project: **SiloSafe — Private Agreement Council**.
-- Track: collaborative Flower Agent; confirm the final track label with mentors.
-  The idea naturally fits open exploration without depending on that label.
+- Track: **Track 1 — Flower Agent Harness**. The AgentApp/SuperGrid/Hub path is
+  the judged artifact; containerized SuperNodes are supporting evidence.
 - User: a human coordinator reconciling rules held by two teams.
 - Data: fictional hospital protocols only.
 - Primary verdicts: `INCOMPLETE`, `HOLD`, `READY_FOR_HUMAN_REVIEW`.
@@ -45,12 +46,14 @@ silo-safe/
       tests/                  contract, gate, privacy, and flow tests
     federated/                separate supporting Framework FAB
       silo_safe_federated/
-        client_app.py         one virtual-node report producer
+        client_app.py         one node-local report producer
         server_app.py         two-reply collector and deterministic gate
         contracts.py          byte-identical contract copy
         gate.py               byte-identical policy copy
       tests/                  message-flow and parity tests
   docs/                       plan, claims, and demo script
+  demo-data/                  separate A/B synthetic node mounts; not in FAB
+  deploy/docker/              six-container Flower 1.35 deployment
   scripts/verify.sh           full local release gate
 ```
 
@@ -176,20 +179,23 @@ Expected outcomes:
 - timeout: a prepared failure fixture deliberately withholds Hospital B's
   result, producing `INCOMPLETE`.
 
-## 8. Supporting two-SuperNode proof
+## 8. Supporting containerized two-SuperNode proof
 
-1. The ServerApp discovers up to two virtual SuperNodes.
+1. The ServerApp discovers up to two containerized SuperNodes.
 2. It sends the same `query.extract` instruction to each node.
-3. Each ClientApp uses its simulation `partition-id` to select one fictional
-   local fixture and emits only a minimized `SiloReport`.
-4. The server rejects duplicate/unexpected reply nodes and invalid reports.
-5. The same deterministic gate produces the `CaseReport`.
-6. The log prints a single `SILOSAFE_CASE_REPORT=` line with a receipt showing
-   the distinct reply node IDs.
+3. Each node declares a matching `partition-id` and `silo-id`.
+4. Each ClientApp execution container joins its own network and mounts only its
+   fictional hospital directory read-only.
+5. Each ClientApp emits exactly one strict minimized `SiloReport` JSON payload.
+6. Model mode calls a node-specific Open Responses endpoint; deterministic mode
+   is explicit offline replay. Failures never silently switch modes.
+7. The server rejects duplicate/unexpected reply nodes and invalid reports.
+8. The same deterministic gate produces the `CaseReport`.
+9. The log prints a single `SILOSAFE_CASE_REPORT=` line with distinct node IDs.
 
-This demonstrates Flower's message path and contract reuse. Because both nodes
-are simulated on one host and the same FAB packages all synthetic fixtures, it
-does not demonstrate physical or organizational isolation.
+This demonstrates Flower's real Deployment Runtime message path and contract
+reuse. Because all containers share one host and Docker daemon, it demonstrates
+process, network, and mount separation—not physical or organizational isolation.
 
 ## 9. End-to-end validation ladder
 
@@ -214,7 +220,8 @@ does not demonstrate physical or organizational isolation.
 
 - both projects pass `flwr build` using Flower 1.35;
 - inspect both FAB member lists;
-- confirm that only declared source, fixtures, and license files are packaged;
+- confirm that the Agent FAB contains only its declared synthetic harness data;
+- confirm that the federated FAB contains no raw fixture or canary bytes;
 - record FAB hashes.
 
 ### Gate D — local execution

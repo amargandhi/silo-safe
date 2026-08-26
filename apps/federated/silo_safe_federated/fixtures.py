@@ -3,13 +3,29 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from .contracts import REFERENTS, SILO_IDS, ContractError
 
-FIXTURE_DIR = Path(__file__).with_name("fixtures")
 SCENARIOS = {"conflict", "harmonized", "timeout"}
+
+
+def _fixture_path(scenario: str, silo_id: str) -> Path:
+    """Resolve data without assuming another silo is present on this node."""
+    data_dir = os.environ.get("SILOSAFE_DATA_DIR", "").strip()
+    if data_dir:
+        return Path(data_dir) / f"{scenario}.json"
+
+    data_root = os.environ.get("SILOSAFE_DATA_ROOT", "").strip()
+    if data_root:
+        return Path(data_root) / silo_id / f"{scenario}.json"
+
+    # Source-tree convenience for tests. A built FAB does not include demo-data,
+    # so deployments must mount one silo and set SILOSAFE_DATA_DIR.
+    source_root = Path(__file__).resolve().parents[3] / "demo-data"
+    return source_root / silo_id / f"{scenario}.json"
 
 
 def load_fixture(scenario: str, silo_id: str) -> dict[str, Any]:
@@ -18,9 +34,11 @@ def load_fixture(scenario: str, silo_id: str) -> dict[str, Any]:
         raise ContractError(f"unknown scenario: {scenario}")
     if silo_id not in SILO_IDS:
         raise ContractError(f"unknown silo: {silo_id}")
-    suffix = "a" if silo_id == "hospital-a" else "b"
-    path = FIXTURE_DIR / f"{scenario}_{suffix}.json"
-    candidate = json.loads(path.read_text(encoding="utf-8"))
+    path = _fixture_path(scenario, silo_id)
+    try:
+        candidate = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError("local silo data was unavailable or invalid") from exc
     if not isinstance(candidate, dict) or set(candidate) != {
         "case_id",
         "silo_id",

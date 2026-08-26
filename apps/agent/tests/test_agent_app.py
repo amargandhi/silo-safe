@@ -7,6 +7,7 @@ from silo_safe_agent.agent_app import (
     STATE_KEY,
     _private_response,
     main,
+    run_request_from_input,
     scenario_from_input,
 )
 from silo_safe_agent.fixtures import load_fixture
@@ -79,9 +80,15 @@ def _context(user_input: str, state: RecordDict | None = None) -> Context:
 
 def test_scenario_parser_requires_explicit_run() -> None:
     assert scenario_from_input("/run conflict") == "conflict"
+    assert run_request_from_input("/run conflict --edge-silo") == (
+        "conflict",
+        True,
+    )
     assert scenario_from_input("What conflicts?") is None
     with pytest.raises(ValueError):
         scenario_from_input("/run unknown")
+    with pytest.raises(ValueError):
+        scenario_from_input("/run conflict --unknown")
 
 
 def test_first_turn_two_workers_then_follow_up_uses_saved_report() -> None:

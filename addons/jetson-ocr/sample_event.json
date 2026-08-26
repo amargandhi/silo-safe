@@ -1,0 +1,11 @@
+{
+  "event_id": "edge-demo-001",
+  "device_id": "jetson-ocr-1",
+  "captured_at": "2026-08-26T10:30:00+00:00",
+  "device_captured_at": "2026-08-26T10:30:00+00:00",
+  "clock_status": "ok",
+  "text": "SYNTHETIC AMENDMENT\nHOSPITAL B\nMONITORING INTERVAL: 4 HOURS\nREVIEW REQUIRED",
+  "mean_confidence": 96.4,
+  "low_confidence_words": [],
+  "image_transmitted": false
+}
