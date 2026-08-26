@@ -82,9 +82,12 @@ claim that the Jetson is already registered as a third Flower SuperNode.
 - Pull request: <https://github.com/amargandhi/silo-safe/pull/1>
 - Release branch: `codex/containerized-supernodes`
 - Frozen fallback commit: `1a9c512ba8ec79cbd480af057c7c4d93a8091d0b`
+- Public `main` merge commit:
+  `6516c87e9642ad45f5f9600d7fac171f71a806a3`
 
-The pull request is public and mergeable. At the time this guide was written,
-it was not yet merged into `main`.
+The pull request is merged, and V1 is available from the public `main` branch.
+The frozen fallback commit above identifies the exact application snapshot used
+for rehearsal even if later documentation or V2 commits are added.
 
 ### Exact Flower build
 
@@ -573,7 +576,8 @@ Suggested limitations statement:
 - [ ] Confirm the official track name with the Flower team.
 - [ ] Confirm the exact presentation time limit.
 - [ ] Confirm where the repository/app links must be submitted.
-- [ ] Merge or deliberately retain GitHub pull request 1; submit the exact SHA.
+- [ ] Submit the exact demonstrated SHA; V1 is merged through GitHub pull
+      request 1 at public `main` commit `6516c87`.
 - [ ] Confirm the public repository opens in a signed-out browser.
 - [ ] Confirm README setup instructions work from a clean checkout.
 - [ ] Confirm `./scripts/verify.sh` passes.
