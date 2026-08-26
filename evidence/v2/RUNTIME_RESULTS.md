@@ -37,6 +37,18 @@ PASS: V2 has three exact read-only silo mounts, separate networks, and ready off
 All four run IDs were independently visible from the V2 SuperLink after the
 deployment was restored to its full eight-container topology.
 
+After V2 was rebased onto the latest public V1 `main`, the eight V2 containers
+were recreated to refresh their read-only bind mounts and the exact release
+tree completed another conflict run:
+
+| Scenario | Run ID | Replies | Verdict | FAB | Report hash |
+| --- | ---: | ---: | --- | --- | --- |
+| release conflict rerun | `8579422085319613284` | 3 | `HOLD` | `c61d13d9` | `sha256:db5e850005434d3335a9f928cf986e2890d46dafaa2509d1dd92fca74055516b` |
+
+The boundary audit passed again immediately before this run. The hash differs
+from the earlier conflict report because the federated receipt contains the new
+runtime node identifiers; the typed findings and NLI scores are unchanged.
+
 ## Real NLI evidence
 
 Model: `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`
